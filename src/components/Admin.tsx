@@ -1,5 +1,52 @@
 import { useState, useRef, useEffect } from "react";
 
+const ADMIN_PASSWORD = "yef2024";
+
+function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
+  const [val, setVal] = useState("");
+  const [err, setErr] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { inputRef.current?.focus(); }, []);
+
+  const attempt = () => {
+    if (val === ADMIN_PASSWORD) { onUnlock(); }
+    else { setErr(true); setVal(""); setTimeout(() => setErr(false), 1200); }
+  };
+
+  return (
+    <div style={{ minHeight:"100vh", background:"#0a0a0a", display:"flex", alignItems:"center", justifyContent:"center" }}>
+      <div style={{ background:"#111", border:"1px solid #222", borderRadius:20, padding:"40px 36px", width:320, boxShadow:"0 24px 64px rgba(0,0,0,.8)" }}>
+        <div style={{ fontFamily:"'Bebas Neue',cursive", fontSize:26, letterSpacing:3, color:"#fff", marginBottom:4 }}>ADMIN</div>
+        <div style={{ color:"#444", fontSize:12, marginBottom:28, letterSpacing:1 }}>YOUR EDITOR FRIEND</div>
+        <input
+          ref={inputRef}
+          type="password"
+          value={val}
+          onChange={e => setVal(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && attempt()}
+          placeholder="Password"
+          style={{
+            width:"100%", boxSizing:"border-box",
+            background: err ? "#1a0a0a" : "#0d0d0d",
+            border: `1px solid ${err ? "#e63027" : "#2a2a2a"}`,
+            borderRadius:10, padding:"12px 14px",
+            color:"#fff", fontSize:14, outline:"none",
+            marginBottom:14, transition:"border .2s",
+          }}
+        />
+        <button
+          onClick={attempt}
+          style={{ width:"100%", background:"#e63027", border:"none", borderRadius:10, padding:"12px", color:"#fff", fontWeight:700, fontSize:14, cursor:"pointer", letterSpacing:1 }}
+        >
+          ENTER
+        </button>
+        {err && <div style={{ color:"#e63027", fontSize:12, textAlign:"center", marginTop:10 }}>Incorrect password</div>}
+      </div>
+    </div>
+  );
+}
+
 // ─── INITIAL DATA ─────────────────────────────────────────────────────────────
 const INIT_PROJECTS = [
   { id: 1, category: "personal_branding", title: "If You Fulfill This Need",  link: "https://youtube.com/shorts/ex1", enabled: true },
@@ -165,6 +212,14 @@ const Modal = ({ title, icon, onClose, children, footer, maxWidth=480 }: { title
 
 // ─── MAIN ADMIN ───────────────────────────────────────────────────────────────
 export default function Admin() {
+  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem("yef_admin") === "1");
+
+  if (!unlocked) return <PasswordGate onUnlock={() => { sessionStorage.setItem("yef_admin","1"); setUnlocked(true); }} />;
+
+  return <AdminPanel />;
+}
+
+function AdminPanel() {
   const [tab, setTab]               = useState("overview");
   const [projects,   setProjects]   = useState(INIT_PROJECTS);
   const [categories, setCategories] = useState(INIT_CATEGORIES);
